@@ -1,0 +1,51 @@
+[
+  {
+    "key": "DemoA",
+    "url": "https://weibo.com/0/DemoA",
+    "group": "学习与工具",
+    "title": "怎样验收一个自动化任务",
+    "author": "样例作者甲",
+    "date": "2026-01-03",
+    "form": "图文",
+    "type": "直接收藏",
+    "excerpt": "事先列出必须通过的检查，完成后独立复核，再看需要人工判断的例外。"
+  },
+  {
+    "key": "DemoB",
+    "url": "https://weibo.com/0/DemoB",
+    "group": "阅读与影音",
+    "title": "适合全家一起看的潮汐纪录片",
+    "author": "样例作者乙",
+    "date": "2026-02-02",
+    "form": "视频",
+    "type": "直接收藏",
+    "excerpt": "回看海岸线变化的延时镜头，适合周末一起看。"
+  },
+  {
+    "key": "DemoC",
+    "url": "https://weibo.com/0/DemoC",
+    "group": "家庭与健康",
+    "title": "跟着示范整理书架和储物格",
+    "author": "样例作者丙",
+    "date": "2026-03-12",
+    "form": "视频",
+    "type": "直接收藏",
+    "excerpt": "比较两种摆放顺序，再看标签放在哪里更好找。"
+  },
+  {
+    "key": "DemoA",
+    "url": "https://weibo.com/0/DemoA",
+    "group": "学习与工具",
+    "title": "怎样验收一个自动化任务",
+    "author": "样例作者甲",
+    "date": "2026-01-03",
+    "form": "图文",
+    "type": "直接收藏",
+    "excerpt": "事先列出必须通过的检查，完成后独立复核，再看需要人工判断的例外。"
+  },
+  {
+    "mobile": true,
+    "issue": true,
+    "excerpt": "仅手机客户端可见的示例，先保留。"
+  }
+]
