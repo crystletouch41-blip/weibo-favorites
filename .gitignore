@@ -1,0 +1,19 @@
+# Review data belongs outside the repository
+*.json
+!examples/demo.json
+*.xlsx
+*.csv
+*.zip
+*.html
+!skills/weibo-favorites/scripts/review.html
+*.local.*
+.env*
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+/archive/
+/demo-archive/
+/微博收藏/
+/private/
