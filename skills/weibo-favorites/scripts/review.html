@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>微博收藏 · 本地筛选</title>
+<style>
+:root{color-scheme:light;--teal:#126356;--ink:#182f36;--soft:#566e77;--line:#dce4e3}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1240px;background:#f6f8f7;color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:5vh 4vw}
+header,nav,.actions,.line{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+small,.meta,footer,p{color:var(--soft);font-size:13px}small{letter-spacing:.14em;font-weight:650;color:var(--teal)}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;margin:3px 0 0}p{margin:7px 0}
+button,input,select{font:inherit;font-size:14px;padding:10px 12px;border:1px solid #cfdad7;border-radius:8px;background:white;color:var(--ink);max-width:100%}
+button,select{cursor:pointer}button:hover{border-color:var(--teal)}:focus-visible{outline:3px solid #6cb7a9;outline-offset:2px}
+#save{background:var(--teal);color:white;border-color:var(--teal);font-weight:600}
+nav{justify-content:flex-start;margin:22px 0 14px;gap:10px}input[type=search]{flex:1;min-width:165px}
+.line{margin:14px 0 5px;gap:6px;font-size:13px;color:var(--soft)}#counts{font-weight:600;color:var(--teal)}
+progress{width:100%;height:6px;border:0;display:block;accent-color:var(--teal);background:#dfe9e6;border-radius:3px;overflow:hidden}
+progress::-webkit-progress-bar{background:#dfe9e6}progress::-webkit-progress-value{background:var(--teal)}
+section{background:white;border:1px solid var(--line);border-radius:13px}
+article,.head{display:grid;grid-template-columns:14% minmax(0,1fr) 228px 62px;gap:20px;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.head{padding-block:12px;background:#e7efed;font-size:13px;color:#385a54;font-weight:600;border-radius:12px 12px 0 0}
+article:last-child{border:0}article:hover{background:#fcfdfd}article span{color:var(--teal);font-size:14px;font-weight:600}article b{font-size:16px}
+article,article p{overflow-wrap:anywhere}article p{margin:4px 0}
+a{color:#15628c;text-underline-offset:4px}.meta{margin-top:5px}.choice{width:100%}
+.c0{background:#fbfbfa}.c1,.c4{background:#edf7f1;color:#1e664a}.c2{background:#fff1ed;color:#932e21}.c3{background:#fff7e4;color:#804702}
+#status{color:#7b4c0a;min-height:1em;margin:10px 0 0}#empty{text-align:center;padding:36px 8px}
+footer{margin-top:18px}
+@media(max-width:815px){body{padding:24px 4%}.head{display:none}article{grid-template-columns:1fr auto;gap:12px;padding:16px}article .content{grid-area:2/1/3/3}article a{grid-area:1/2}article select{grid-area:3/1/4/3}nav select{flex:1}nav input{flex-basis:100%!important}.actions{gap:8px}}
+</style>
+<header>
+<div><small>WEIBO &nbsp; / &nbsp; 本地筛选</small><h1>微博收藏</h1></div>
+<div class="actions"><input hidden type="file" id="file" accept=".json"><button id="load">载入上次选择</button><button id="save">导出选择</button></div>
+</header>
+<p>选好后导出到本机，稍后可接着筛。这里的选择不会改动微博或笔记。</p>
+<nav aria-label="筛选"><input type="search" id="query" aria-label="搜索" placeholder="搜索标题、博主、关键词或编号"><select id="group" aria-label="按分类"></select><select id="action" aria-label="按处理方式"></select></nav>
+<div class="line"><span id="shown"></span><span id="counts" aria-live="polite"></span></div>
+<progress id="meter" aria-label="进度"></progress><p role="status" id="status"></p>
+<section aria-label="收藏列表">
+<div class="head"><div>分类</div><div>内容摘要</div><div>处理方式</div><div>来源</div></div>
+<div id="items"></div><div hidden id="empty">没有符合条件的记录，试试清除筛选条件。</div>
+</section>
+<footer>“归档后取消”须先核对归档内容并获得当批授权。关闭页面前请导出选择，文件包含个人收藏信息，请妥善保管。</footer>
+<script>
+'use strict';
+const payload=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('__REVIEW_DATA__'),c=>c.charCodeAt(0))));
+const $=id=>document.getElementById(id);
+const {rows,choices}=payload;
+const items=rows.map(([group,title,choice,url,form,date,author,type,tag,excerpt,key])=>({group,title,choice,url,form,date,author,type,tag,excerpt,key}));
+const make=(name,text,cls)=>{const e=document.createElement(name);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+const options=(select,values)=>values.forEach(v=>select.add(new Option(v,v)));
+options($('group'),['全部分类',...new Set(items.map(x=>x.group))]);
+options($('action'),['全部处理方式',...choices]);
+let dirty=false;
+function update(){
+  let visible=0,done=0;
+  const q=$('query').value.toLowerCase().trim();
+  for(const x of items){
+    const show=(!$('group').selectedIndex||x.group===$('group').value)&&
+       (!$('action').selectedIndex||x.choice===$('action').value)&&(!q||x.search.includes(q));
+    x.el.style.display=show?'':'none';
+    x.select.className='choice c'+choices.indexOf(x.choice);
+    if(show)visible++;
+    if(x.choice!==choices[0])done++;
+  }
+  $('shown').textContent='显示 '+visible+' 条，待处理 '+(items.length-done)+' 条';
+  $('counts').textContent='已选 '+done+' / '+items.length;
+  $('empty').hidden=visible>0;
+  $('meter').max=items.length;$('meter').value=done;
+}
+for(const x of items){
+  x.search=[x.title,x.excerpt,x.author,x.tag,x.key,x.form].join(' ').toLowerCase();
+  const info=make('div','','content');
+  info.append(make('b',x.title),make('p',x.excerpt),make('div',[x.author,x.date,x.form,x.type].filter(Boolean).join(' · '),'meta'));
+  const sel=make('select');options(sel,choices);sel.setAttribute('aria-label',x.title+' 的处理方式');
+  sel.onchange=()=>{x.choice=sel.value;dirty=true;$('status').textContent='当前选择尚未导出';update()};
+  const link=make('a','原帖 ↗');link.href=x.url;link.target='_blank';link.rel='noreferrer noopener';
+  const row=make('article');row.append(make('span',x.group),info,sel,link);
+  x.select=sel;x.el=row;$('items').append(row);
+}
+for(const id of ['query','group','action'])$(id).oninput=update;
+$('save').onclick=()=>{
+  const rows=items.map(({key,url,title,author,group,choice})=>({key,url,title,author,group,choice}));
+  const file=new Blob([JSON.stringify({format:'weibo-review-v1',rows},null,2)],{type:'application/json'});
+  const link=make('a');link.download='weibo-choices-'+Date.now()+'.json';link.href=URL.createObjectURL(file);
+  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),6000);
+  $('status').textContent='请在下载目录确认已保存全部 '+items.length+' 条选择。';dirty=false;
+};
+$('load').onclick=()=>{if(!dirty||confirm('载入后会替换本页选择，是否继续？'))$('file').click()};
+$('file').onchange=async()=>{
+  const f=$('file').files[0];if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(data.format!=='weibo-review-v1'||data.rows.length!==items.length)throw Error();
+    const byKey=new Map(data.rows.map(r=>[r.key,r]));
+    for(const item of items){
+      const x=byKey.get(item.key);
+      if(!x||!choices.includes(x.choice)||['url','group','title','author'].some(k=>x[k]!==item[k]))throw Error();
+    }
+    for(const item of items)item.select.value=item.choice=byKey.get(item.key).choice;
+    dirty=false;update();$('status').textContent='已载入本批选择';
+  }catch{$('status').textContent='文件与这批收藏不匹配，保留当前选择。'}
+  $('file').value='';
+};
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+update();
+</script>
+</html>
