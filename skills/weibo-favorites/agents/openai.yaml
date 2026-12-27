@@ -1,0 +1,4 @@
+interface:
+  display_name: "微博收藏整理"
+  short_description: "按原帖去重并分批筛选微博收藏，把选中的内容归档到 Obsidian"
+  default_prompt: "用 $weibo-favorites 整理新增微博收藏，先出筛选表，暂时不改微博。"
